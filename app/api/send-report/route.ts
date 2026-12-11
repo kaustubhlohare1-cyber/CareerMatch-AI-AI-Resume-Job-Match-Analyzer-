@@ -2,7 +2,7 @@ import { readJson } from "../../../lib/request";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { redisCommand } from "../../../lib/analysis";
-import { deliveryConfig, readDelivery, safeSheetText } from "../../../lib/delivery";
+import { deliveryConfig, readDelivery, reportEmailHtml, safeSheetText } from "../../../lib/delivery";
 
 export const maxDuration = 25;
 
@@ -35,13 +35,23 @@ export async function POST(request: Request) {
   const recipient = createHmac("sha256", config.signingKey).update(email).digest("hex");
   const day = Math.floor(Date.now() / 86400000);
   try {
-    const status = await redisCommand(["EVAL", claim, "2", "careermatch:delivery:" + report.id, "careermatch:recipient:" + recipient + ":" + day]);
+    const status = await redisCommand(["EVAL", claim, "2", "careermatch:{reports}:delivery:" + report.id, "careermatch:{reports}:recipient:" + recipient + ":" + day]);
     if (status === 0) return answer("This report has already been submitted.", 409);
     if (status === -1) return answer("This recipient has reached the daily report limit.", 429);
     if (status !== 1) return answer("Delivery is temporarily unavailable.", 503);
   } catch {
     return answer("Delivery is temporarily unavailable.", 503);
   }
+
+  const emailText = [
+    "CareerMatch AI report",
+    report.role + " · " + report.score + "/100",
+    report.summary,
+    "Resume improvements",
+    ...report.improvements,
+    "Interview questions",
+    ...report.questions,
+  ].join("\n");
 
   try {
     const response = await fetch(config.url, {
@@ -57,15 +67,8 @@ export async function POST(request: Request) {
         sheet_email: safeSheetText(email),
         sheet_role: safeSheetText(report.role),
         score: report.score,
-        email_text: [
-          "CareerMatch AI report",
-          report.role + " · " + report.score + "/100",
-          report.summary,
-          "Resume improvements",
-          ...report.improvements,
-          "Interview questions",
-          ...report.questions,
-        ].join("\n"),
+        email_text: emailText,
+        email_html: reportEmailHtml(emailText),
       }),
     });
     if (response.ok) {

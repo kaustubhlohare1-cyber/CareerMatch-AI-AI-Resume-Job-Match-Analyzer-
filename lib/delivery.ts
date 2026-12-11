@@ -51,3 +51,8 @@ export function safeSheetText(value: string) {
   const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
   return /^[=+\-@]/u.test(cleaned) ? "'" + cleaned : cleaned;
 }
+
+export function reportEmailHtml(value: string) {
+  return "<pre style=\"white-space:pre-wrap;font-family:Arial,sans-serif\">" + value
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;") + "</pre>";
+}

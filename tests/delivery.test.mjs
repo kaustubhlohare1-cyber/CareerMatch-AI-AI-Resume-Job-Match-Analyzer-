@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { issueDelivery, readDelivery, safeSheetText } from "../lib/delivery.ts";
+import { issueDelivery, readDelivery, reportEmailHtml, safeSheetText } from "../lib/delivery.ts";
 
 const secret = "test-only-secret-with-at-least-32-characters";
 const report = { role: "Analyst", score: 72, summary: "Evidence supports reporting.", improvements: ["Quantify the outcome."], questions: ["A?", "B?", "C?", "D?", "E?"] };
@@ -18,4 +18,8 @@ test("accepts signed reports and rejects tampering, expiration and incorrect key
 test("escapes spreadsheet formulas and strips control characters", () => {
   assert.equal(safeSheetText("\t=1+1"), "'=1+1");
   assert.equal(safeSheetText("Data\nAnalyst"), "Data Analyst");
+});
+
+test("email markup escapes supplied report text", () => {
+  assert.ok(reportEmailHtml("<img src=x> & text").includes("&lt;img src=x&gt; &amp; text"));
 });

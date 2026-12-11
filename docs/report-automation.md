@@ -6,7 +6,7 @@ Use an existing Google account and a Make scenario. Keep the Sheet private and u
 2. Create a Make scenario starting with Webhooks → Custom webhook. Enable API key authentication and create a key. Keep the webhook URL and key private. Turn on sequential processing in the scenario settings.
 3. Define the incoming shape below. Filter out requests without consent or a request ID, and require an integer score from 0 through 100. Use a filter to restrict the recipient to addresses you control.
 4. Search the Sheet for `request_id` and proceed only when it has no existing row. Configure Search Rows to continue when there are no results. Use Google Sheets → Add a Row, map the fields below, and write `pending` as the status. Use raw input mode where available. Keep the returned row number for the update.
-5. Use Gmail → Send an Email. Map **To** to `recipient`. Use the fixed subject `CareerMatch AI report`. Send `email_text` as plain text. If your module uses an HTML body, escape the text before inserting it into HTML.
+5. Use Gmail → Send an Email. Map **To** to `recipient`. Use the fixed subject `CareerMatch AI report`. Send `email_text` as plain text. If it uses Raw HTML, map the server-escaped `email_html` field instead.
 6. Update the original row to `sent`, then add Webhooks → Webhook response with status 200, header `Content-Type: application/json`, and body `{"status":"sent","request_id":"<mapped request_id>"}`. For a duplicate, return HTTP 409 and skip Gmail. On a failure, return a non-200 response and mark the pending row `failed` if possible.
 7. Add the following Production variables in Vercel and redeploy. Leave delivery unconfigured until the scenario is ready.
 
@@ -29,6 +29,7 @@ Use an existing Google account and a Make scenario. Keep the Sheet private and u
 | score | Numeric compatibility estimate |
 | consent | Must be true |
 | email_text | Server-generated plain-text report |
+| email_html | HTML-escaped report for the Gmail Raw HTML body |
 
 The app submits a request once per signed report and caps requests to three per recipient per UTC day. Tokens expire after 15 minutes. No raw resume or job description is added to the webhook payload. If Vercel times out or Make returns an unexpected response, check Make history, the Sheet row and Gmail before starting a fresh report. The app keeps its duplicate lock because Gmail may already have delivered. Disable storage of webhook payloads in Make where supported and restrict access to the Sheet and Gmail connection.
 
