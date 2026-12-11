@@ -89,7 +89,8 @@ delete providerSchema.$schema;
 export async function analyze(input: z.infer<typeof inputSchema>) {
   const model = process.env.GROQ_MODEL?.trim();
   const structured = model === "openai/gpt-oss-20b" || model === "openai/gpt-oss-120b";
-  const request = (strict: boolean) => fetch("https://api.groq.com/openai/v1/chat/completions", {
+  const deadline = AbortSignal.timeout(24000);
+  const request = (strict: boolean, compact: boolean) => fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY?.trim(), "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -99,27 +100,42 @@ export async function analyze(input: z.infer<typeof inputSchema>) {
         ? { type: "json_schema", json_schema: { name: "resume_report", strict: true, schema: providerSchema } }
         : { type: "json_object" },
       max_completion_tokens: 4000,
-      messages: [{ role: "system", content: instructions }, { role: "user", content: JSON.stringify(input) }],
+      messages: [
+        {
+          role: "system",
+          content: compact ? instructions + "\nProduce a fresh, compact report. Use at most six matched skills, six missing skills, and three improvements. Keep each item under 160 characters. Include all five score keys, using null only for inapplicable categories, and exactly five distinct questions." : instructions,
+        },
+        { role: "user", content: JSON.stringify(input) },
+      ],
     }),
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.any([deadline, AbortSignal.timeout(10000)]),
     redirect: "error",
   });
   async function parse(response: Response) {
     if (response.status === 429) throw new AnalysisQuotaError();
     if (!response.ok) throw new AnalysisProviderError(response.status);
     const body = await response.json();
-    return analysisSchema.parse(JSON.parse(body.choices?.[0]?.message?.content ?? ""));
+    const choice = body.choices?.[0];
+    if (choice?.finish_reason === "length") throw new SyntaxError("Incomplete Groq response");
+    const content = choice?.message?.content;
+    if (typeof content !== "string") throw new SyntaxError("Missing Groq response");
+    const json = content.trim().replace(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i, "$1");
+    const result = analysisSchema.parse(JSON.parse(json));
+    return {
+      ...result,
+      matched_skills: result.matched_skills.filter(item => input.resume.includes(item.evidence)),
+    };
   }
 
-  const response = await request(structured);
-  const result = await parse(response).catch(error => {
-    const rejectedFormat = error instanceof AnalysisProviderError && error.status === 400;
-    const invalidReport = error instanceof SyntaxError || error instanceof z.ZodError;
-    if (structured && (rejectedFormat || invalidReport)) return request(false).then(parse);
-    throw error;
-  });
-  return {
-    ...result,
-    matched_skills: result.matched_skills.filter(item => input.resume.includes(item.evidence)),
-  };
+  let strict = structured;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await parse(await request(strict, attempt > 0));
+    } catch (error) {
+      const rejectedFormat = strict && error instanceof AnalysisProviderError && error.status === 400;
+      const invalidReport = error instanceof SyntaxError || error instanceof z.ZodError;
+      if (attempt >= 2 || deadline.aborted || (!rejectedFormat && !invalidReport)) throw error;
+      if (rejectedFormat || attempt === 1) strict = false;
+    }
+  }
 }

@@ -3,6 +3,8 @@ import { sample } from "../../../lib/sample";
 import { compatibilityScore } from "../../../lib/score.mjs";
 import { analyze, AnalysisProviderError, AnalysisQuotaError, inputSchema, liveEnabled, reserveAnalysis } from "../../../lib/analysis";
 
+export const maxDuration = 30;
+
 async function readInput(request: Request) {
   const reader = request.body?.getReader();
   if (!reader) return null;

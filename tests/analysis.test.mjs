@@ -89,3 +89,24 @@ test("GPT-OSS retries a rejected structured request using JSON mode", async t =>
   await assert.rejects(analyze(fixture), AnalysisQuotaError);
   assert.deepEqual(modes, ["json_schema", "json_object"]);
 });
+
+test("recovers from truncated and invalid reports but never returns invalid scores", async t => {
+  const report = {
+    scores: { skills: 80, experience: null, keywords: 60, domain: null, qualifications: null },
+    matched_skills: [{ skill: "SQL", evidence: fixture.resume }],
+    missing_skills: [],
+    resume_improvements: ["Explain the dashboard's audience."],
+    interview_questions: ["Why SQL?", "Which join?", "Which metrics?", "How did you test?", "Who used it?"],
+    summary: "SQL is evidenced.",
+  };
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    if (requests.length === 1) return Response.json({ choices: [{ finish_reason: "length", message: { content: "{" } }] });
+    const result = requests.length === 2 ? { ...report, scores: { ...report.scores, skills: 500 } } : report;
+    return Response.json({ choices: [{ message: { content: JSON.stringify(result) } }] });
+  });
+  assert.deepEqual(await analyze(fixture), report);
+  assert.equal(requests.length, 3);
+  assert.match(requests[2].messages[0].content, /fresh, compact report/);
+});
