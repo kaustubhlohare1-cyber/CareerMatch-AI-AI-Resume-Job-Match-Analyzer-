@@ -1,0 +1,50 @@
+{
+  "mock": true,
+  "target_role": "Data Analyst",
+  "scores": {
+    "skills": 60,
+    "experience": 80,
+    "keywords": 70,
+    "domain": 90,
+    "qualifications": null
+  },
+  "match_score": 71,
+  "matched_skills": [
+    {
+      "skill": "SQL",
+      "evidence": "SQL joins and aggregation in portfolio projects"
+    },
+    {
+      "skill": "Excel",
+      "evidence": "built Excel reports"
+    },
+    {
+      "skill": "Power BI",
+      "evidence": "built Power BI reports"
+    }
+  ],
+  "missing_skills": [
+    {
+      "skill": "Python",
+      "status": "not_evidenced",
+      "priority": "high"
+    },
+    {
+      "skill": "statistical analysis",
+      "status": "not_evidenced",
+      "priority": "high"
+    }
+  ],
+  "resume_improvements": [
+    "Quantify reconciliation outcomes if verified.",
+    "Describe SQL project scope."
+  ],
+  "interview_questions": [
+    "Explain a SQL join.",
+    "How do you validate a report?",
+    "How do you investigate discrepancies?",
+    "How would you handle missing values?",
+    "How would you measure operational performance?"
+  ],
+  "summary": "Illustrative compatibility estimate; not a live AI result."
+}
