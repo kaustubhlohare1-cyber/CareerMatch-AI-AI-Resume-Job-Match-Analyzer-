@@ -1,0 +1,2 @@
+# Repository instructions
+Use ChatGPT/Codex for development; no Claude dependency. Read REQUIREMENTS.md and MASTER_PROMPT.md first. Preserve assignment scope. Implement incrementally, run tests, lint, typecheck and build. Do not claim external integrations or deployment succeeded without verification. Never expose secrets or store raw resumes by default. Mock mode must be explicitly labeled. Do not add paid services without approval.
