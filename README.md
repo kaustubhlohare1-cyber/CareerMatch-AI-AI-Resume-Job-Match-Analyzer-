@@ -13,3 +13,7 @@ Make, consent-based email and Google Sheets setup are pending.
 Create a Groq API key and an Upstash Redis database on their free plans. In Vercel Project Settings → Environment Variables, set the variables in `.env.example` for Production with your own Groq key and Redis REST URL and token. Use `openai/gpt-oss-20b` for the documented free-tier setup. If Vercel Marketplace supplied `KV_REST_API_URL` and `KV_REST_API_TOKEN`, the app uses that pair when a complete manual Upstash pair is unavailable. Set `MOCK_MODE=false` and redeploy. Keep keys out of source control.
 
 Check `/api/health` for `mode: live`, which indicates configuration is present. Then edit the fictional sample and run it to verify a real report. The original, unedited sample always returns its labeled fixture. The Redis limiter caps live requests at 20 per UTC hour for the deployment and fails closed if Redis cannot be reached.
+
+## How scoring works
+
+Live compatibility scores come from repeatable text matching. The same resume and job description yield the same score even if Groq phrases the feedback differently. The score uses the five weighted categories in the assignment, excluding categories with no recognized criteria. Experience and qualifications measure explicit mentions and phrasing overlap. The report cannot verify years of experience, degree equivalence, or proficiency.

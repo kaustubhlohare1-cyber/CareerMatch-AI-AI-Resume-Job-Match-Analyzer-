@@ -85,14 +85,14 @@ export default function Home() {
     <form onSubmit={analyze} className={panel}>
       <fieldset disabled={pending} className="space-y-5">
         <label className="block max-w-lg font-medium">Target role
-          <input className={field} value={form.role} required maxLength={100} onChange={event => setForm({ ...form, role: event.target.value })} />
+          <input className={field} value={form.role} required maxLength={100} onChange={event => reset({ ...form, role: event.target.value })} />
         </label>
         <div className="grid gap-5 md:grid-cols-2">
           <label className="block font-medium">Resume text
-            <textarea className={field} rows={6} value={form.resume} required maxLength={12000} onChange={event => setForm({ ...form, resume: event.target.value })} />
+            <textarea className={field} rows={6} value={form.resume} required maxLength={12000} onChange={event => reset({ ...form, resume: event.target.value })} />
           </label>
           <label className="block font-medium">Job description
-            <textarea className={field} rows={6} value={form.job} required maxLength={12000} onChange={event => setForm({ ...form, job: event.target.value })} />
+            <textarea className={field} rows={6} value={form.job} required maxLength={12000} onChange={event => reset({ ...form, job: event.target.value })} />
           </label>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -111,7 +111,7 @@ export default function Home() {
         <button className="rounded-lg border border-slate-500 px-4 py-2" onClick={copyReport}>Copy report</button>
       </div>
       <p className="mt-3 text-slate-300">{report.summary}</p>
-      <p className="mt-2 text-sm text-slate-400">{report.mock ? "Fictional sample" : "Live Groq analysis"} · Compatibility estimate for interview preparation</p>
+      <p className="mt-2 text-sm text-slate-400">{report.mock ? "Fictional sample" : "Live Groq analysis"} · Text evidence estimate for interview preparation</p>
       <dl className="my-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {Object.entries(report.scores).map(([name, score]) => <div key={name} className="rounded-xl bg-slate-950 p-3">
           <dt className="capitalize text-slate-300">{name}</dt><dd className="font-bold">{score ?? "N/A"}</dd>

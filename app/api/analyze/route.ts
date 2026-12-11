@@ -1,5 +1,6 @@
 import fixture from "../../../fixtures/report.json";
 import { sample } from "../../../lib/sample";
+import { evidenceScores } from "../../../lib/criteria.mjs";
 import { compatibilityScore } from "../../../lib/score.mjs";
 import { analyze, AnalysisProviderError, AnalysisQuotaError, inputSchema, liveEnabled, reserveAnalysis } from "../../../lib/analysis";
 
@@ -30,6 +31,10 @@ export async function POST(request: Request) {
   if (role === sample.role && resume === sample.resume && job === sample.job) {
     return Response.json({ ...fixture, match_score: compatibilityScore(fixture.scores) });
   }
+  const scores = evidenceScores(resume, job);
+  if (Object.values(scores).every(score => score === null)) {
+    return Response.json({ error: "Include specific skills or responsibilities in the job description." }, { status: 400 });
+  }
   if (!liveEnabled()) {
     return Response.json({ error: "Live analysis is currently disabled. Choose Load sample to try the demo." }, { status: 503 });
   }
@@ -44,7 +49,7 @@ export async function POST(request: Request) {
 
   try {
     const result = await analyze(parsed.data);
-    return Response.json({ ...result, mock: false, target_role: role, match_score: compatibilityScore(result.scores) }, {
+    return Response.json({ ...result, scores, mock: false, target_role: role, match_score: compatibilityScore(scores) }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
