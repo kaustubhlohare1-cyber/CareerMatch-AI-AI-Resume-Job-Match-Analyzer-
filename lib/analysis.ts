@@ -75,8 +75,11 @@ export async function reserveAnalysis() {
 export class AnalysisQuotaError extends Error {}
 
 export class AnalysisProviderError extends Error {
-  constructor(public readonly status: number) {
+  readonly status: number;
+
+  constructor(status: number) {
     super("Groq request failed");
+    this.status = status;
   }
 }
 
