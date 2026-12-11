@@ -72,3 +72,20 @@ test("live report refuses non-verbatim evidence and handles Groq quota errors", 
   status = 401;
   await assert.rejects(analyze(fixture), error => error instanceof AnalysisProviderError && error.status === 401);
 });
+
+test("GPT-OSS retries a rejected structured request using JSON mode", async t => {
+  const previous = process.env.GROQ_MODEL;
+  process.env.GROQ_MODEL = "openai/gpt-oss-20b";
+  t.after(() => {
+    if (previous === undefined) delete process.env.GROQ_MODEL;
+    else process.env.GROQ_MODEL = previous;
+  });
+  const modes = [];
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    const mode = JSON.parse(options.body).response_format.type;
+    modes.push(mode);
+    return new Response(null, { status: mode === "json_schema" ? 400 : 429 });
+  });
+  await assert.rejects(analyze(fixture), AnalysisQuotaError);
+  assert.deepEqual(modes, ["json_schema", "json_object"]);
+});

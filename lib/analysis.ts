@@ -89,25 +89,35 @@ delete providerSchema.$schema;
 export async function analyze(input: z.infer<typeof inputSchema>) {
   const model = process.env.GROQ_MODEL?.trim();
   const structured = model === "openai/gpt-oss-20b" || model === "openai/gpt-oss-120b";
-  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+  const request = (strict: boolean) => fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY?.trim(), "Content-Type": "application/json" },
     body: JSON.stringify({
       model,
-      ...(structured ? {
-        reasoning_effort: "low",
-        response_format: { type: "json_schema", json_schema: { name: "resume_report", strict: true, schema: providerSchema } },
-      } : { response_format: { type: "json_object" }, temperature: 0.2 }),
+      ...(structured ? { reasoning_effort: "low" } : { temperature: 0.2 }),
+      response_format: strict
+        ? { type: "json_schema", json_schema: { name: "resume_report", strict: true, schema: providerSchema } }
+        : { type: "json_object" },
       max_completion_tokens: 4000,
       messages: [{ role: "system", content: instructions }, { role: "user", content: JSON.stringify(input) }],
     }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(12000),
     redirect: "error",
   });
-  if (response.status === 429) throw new AnalysisQuotaError();
-  if (!response.ok) throw new AnalysisProviderError(response.status);
-  const body = await response.json();
-  const result = analysisSchema.parse(JSON.parse(body.choices?.[0]?.message?.content ?? ""));
+  async function parse(response: Response) {
+    if (response.status === 429) throw new AnalysisQuotaError();
+    if (!response.ok) throw new AnalysisProviderError(response.status);
+    const body = await response.json();
+    return analysisSchema.parse(JSON.parse(body.choices?.[0]?.message?.content ?? ""));
+  }
+
+  const response = await request(structured);
+  const result = await parse(response).catch(error => {
+    const rejectedFormat = error instanceof AnalysisProviderError && error.status === 400;
+    const invalidReport = error instanceof SyntaxError || error instanceof z.ZodError;
+    if (structured && (rejectedFormat || invalidReport)) return request(false).then(parse);
+    throw error;
+  });
   return {
     ...result,
     matched_skills: result.matched_skills.filter(item => input.resume.includes(item.evidence)),
