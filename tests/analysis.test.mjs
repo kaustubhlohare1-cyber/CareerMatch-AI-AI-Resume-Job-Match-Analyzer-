@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyze, AnalysisQuotaError, inputSchema, liveEnabled, reserveAnalysis } from "../lib/analysis.ts";
+import { analyze, AnalysisProviderError, AnalysisQuotaError, inputSchema, liveEnabled, reserveAnalysis } from "../lib/analysis.ts";
 
 const fixture = {
   role: "Data analyst",
@@ -54,19 +54,21 @@ test("live report refuses non-verbatim evidence and handles Groq quota errors", 
     summary: "The resume offers relevant evidence.",
   };
   let content = JSON.stringify(report);
-  let quota = false;
+  let status = 200;
   t.mock.method(globalThis, "fetch", async (_url, options) => {
     const request = JSON.parse(options.body);
     assert.equal(request.messages[0].role, "system");
     assert.deepEqual(JSON.parse(request.messages[1].content), fixture);
-    if (quota) return new Response(null, { status: 429 });
+    if (status !== 200) return new Response(null, { status });
     return Response.json({ choices: [{ message: { content } }] });
   });
   assert.deepEqual(await analyze(fixture), report);
   content = JSON.stringify({ ...report, matched_skills: [{ skill: "SQL", evidence: "Invented quote" }] });
-  await assert.rejects(analyze(fixture), /Evidence could not be verified/);
+  assert.deepEqual((await analyze(fixture)).matched_skills, []);
   content = "invalid JSON";
   await assert.rejects(analyze(fixture), SyntaxError);
-  quota = true;
+  status = 429;
   await assert.rejects(analyze(fixture), AnalysisQuotaError);
+  status = 401;
+  await assert.rejects(analyze(fixture), error => error instanceof AnalysisProviderError && error.status === 401);
 });

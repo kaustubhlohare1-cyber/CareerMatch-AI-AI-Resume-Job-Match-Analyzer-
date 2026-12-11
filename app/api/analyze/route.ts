@@ -1,7 +1,7 @@
 import fixture from "../../../fixtures/report.json";
 import { sample } from "../../../lib/sample";
 import { compatibilityScore } from "../../../lib/score.mjs";
-import { analyze, AnalysisQuotaError, inputSchema, liveEnabled, reserveAnalysis } from "../../../lib/analysis";
+import { analyze, AnalysisProviderError, AnalysisQuotaError, inputSchema, liveEnabled, reserveAnalysis } from "../../../lib/analysis";
 
 async function readInput(request: Request) {
   const reader = request.body?.getReader();
@@ -49,6 +49,16 @@ export async function POST(request: Request) {
     if (error instanceof AnalysisQuotaError) {
       return Response.json({ error: "The analysis provider has reached its usage limit. Try again later." }, { status: 429 });
     }
-    return Response.json({ error: "A valid live report could not be generated. Try again." }, { status: 502 });
+    const providerStatus = error instanceof AnalysisProviderError ? error.status : null;
+    const code = providerStatus === 401 || providerStatus === 403 ? "provider_auth"
+      : providerStatus === 400 || providerStatus === 404 ? "provider_configuration"
+      : providerStatus ? "provider_unavailable"
+      : error instanceof Error && error.name === "TimeoutError" ? "provider_timeout" : "report_validation";
+    console.warn("CareerMatch live analysis failed", { code, providerStatus });
+    const message = code === "provider_auth" ? "Groq rejected the project credential. Contact the project owner."
+      : code === "provider_configuration" ? "Groq rejected the analysis configuration. Contact the project owner."
+      : code === "report_validation" ? "Groq returned a report that could not be validated. Try again."
+      : "The analysis provider is temporarily unavailable. Try again.";
+    return Response.json({ error: message, code }, { status: 502 });
   }
 }
