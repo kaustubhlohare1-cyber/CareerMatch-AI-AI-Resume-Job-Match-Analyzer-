@@ -1,31 +1,16 @@
+import { readJson } from "../../../lib/request";
 import fixture from "../../../fixtures/report.json";
 import { sample } from "../../../lib/sample";
 import { evidenceScores } from "../../../lib/criteria.mjs";
 import { compatibilityScore } from "../../../lib/score.mjs";
 import { analyze, AnalysisProviderError, AnalysisQuotaError, inputSchema, liveEnabled, reserveAnalysis } from "../../../lib/analysis";
 
+import { deliveryConfig, issueDelivery } from "../../../lib/delivery";
+
 export const maxDuration = 30;
 
-async function readInput(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) return null;
-  const decoder = new TextDecoder();
-  let total = 0;
-  let body = "";
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) return JSON.parse(body + decoder.decode());
-    total += value.byteLength;
-    if (total > 150_000) {
-      await reader.cancel();
-      return null;
-    }
-    body += decoder.decode(value, { stream: true });
-  }
-}
-
 export async function POST(request: Request) {
-  const parsed = inputSchema.safeParse(await readInput(request).catch(() => null));
+  const parsed = inputSchema.safeParse(await readJson(request, 150_000).catch(() => null));
   if (!parsed.success) return Response.json({ error: "Enter all three fields within the character limits." }, { status: 400 });
   const { role, resume, job } = parsed.data;
   if (role === sample.role && resume === sample.resume && job === sample.job) {
@@ -49,7 +34,16 @@ export async function POST(request: Request) {
 
   try {
     const result = await analyze(parsed.data);
-    return Response.json({ ...result, scores, mock: false, target_role: role, match_score: compatibilityScore(scores) }, {
+    const score = compatibilityScore(scores);
+    const delivery = deliveryConfig();
+    const reportToken = delivery ? issueDelivery({
+      role,
+      score,
+      summary: result.summary,
+      improvements: result.resume_improvements,
+      questions: result.interview_questions,
+    }, delivery.signingKey) : undefined;
+    return Response.json({ ...result, scores, mock: false, target_role: role, match_score: score, reportToken }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import ReportDelivery from "./report-delivery";
 import { useState, type FormEvent } from "react";
 import { sample } from "../lib/sample";
 import type fixture from "../fixtures/report.json";
 import type { weights } from "../lib/score.mjs";
 
-type Report = Omit<typeof fixture, "scores"> & { scores: Record<keyof typeof weights, number | null> };
+type Report = Omit<typeof fixture, "scores"> & { scores: Record<keyof typeof weights, number | null>; reportToken?: string };
 
 const empty = { role: "", resume: "", job: "" };
 const field = "mt-2 w-full rounded-xl border border-slate-600 bg-slate-950 p-3";
@@ -131,6 +132,7 @@ export default function Home() {
           <ol className="mt-2 list-decimal space-y-2 pl-5">{report.interview_questions.map(item => <li key={item}>{item}</li>)}</ol>
         </section>
       </div>
+      {report.reportToken && <ReportDelivery key={report.reportToken} token={report.reportToken} />}
     </section>}
   </main>;
 }

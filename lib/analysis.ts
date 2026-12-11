@@ -54,22 +54,27 @@ count = redis.call('INCR', KEYS[1])
 if count == 1 then redis.call('EXPIRE', KEYS[1], 7200) end
 return 1`;
 
-export async function reserveAnalysis() {
+export async function redisCommand(command: string[]) {
   const redis = redisCredentials();
   if (!redis) throw new Error("Redis credentials unavailable");
-  const limit = 20;
-  const hour = Math.floor(Date.now() / 3_600_000);
   const response = await fetch(redis.url, {
     method: "POST",
     headers: { Authorization: "Bearer " + redis.token, "Content-Type": "application/json" },
-    body: JSON.stringify(["EVAL", reserve, "1", "careermatch:analysis:v1:" + hour, String(limit)]),
+    body: JSON.stringify(command),
     cache: "no-store",
     signal: AbortSignal.timeout(4000),
     redirect: "error",
   });
   const data = await response.json();
-  if (!response.ok || (data.result !== 0 && data.result !== 1)) throw new Error("Rate limiter unavailable");
-  return data.result === 1;
+  if (!response.ok || data.error || !Object.hasOwn(data, "result")) throw new Error("Redis command failed");
+  return data.result;
+}
+
+export async function reserveAnalysis() {
+  const hour = Math.floor(Date.now() / 3_600_000);
+  const result = await redisCommand(["EVAL", reserve, "1", "careermatch:analysis:v1:" + hour, "20"]);
+  if (result !== 0 && result !== 1) throw new Error("Rate limiter unavailable");
+  return result === 1;
 }
 
 export class AnalysisQuotaError extends Error {}

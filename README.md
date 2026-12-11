@@ -6,7 +6,7 @@ Install with `npm install` on Node.js 22 or later. Run `npm run dev` and open ht
 
 Verify with `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`. On Vercel use the Next.js framework preset and repository root. Check `/api/health` after deployment.
 
-Make, consent-based email and Google Sheets setup are pending.
+Optional report email and Sheets logging require a connected Make scenario. Follow [the setup guide](docs/report-automation.md).
 
 ## Enable live analysis
 
