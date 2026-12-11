@@ -28,11 +28,24 @@ Return just one JSON object with these keys:
 - summary: a concise assessment of the compatibility evidence.
 Keep each string under 500 characters.`;
 
+function redisCredentials() {
+  const pairs = [
+    [process.env.UPSTASH_REDIS_REST_URL, process.env.UPSTASH_REDIS_REST_TOKEN],
+    [process.env.KV_REST_API_URL, process.env.KV_REST_API_TOKEN],
+  ];
+  for (const [url, token] of pairs) {
+    if (!url?.trim() || !token?.trim()) continue;
+    const endpoint = URL.parse(url.trim());
+    if (endpoint?.protocol === "https:" && !endpoint.username && !endpoint.password) {
+      return { url: endpoint.href, token: token.trim() };
+    }
+  }
+  return null;
+}
+
 export function liveEnabled() {
-  return process.env.MOCK_MODE === "false" && Boolean(
-    process.env.GROQ_API_KEY && process.env.GROQ_MODEL &&
-    process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN,
-  );
+  return process.env.MOCK_MODE === "false" &&
+    Boolean(process.env.GROQ_API_KEY?.trim() && process.env.GROQ_MODEL?.trim() && redisCredentials());
 }
 
 const reserve = `local count = tonumber(redis.call('GET', KEYS[1]) or '0')
@@ -42,11 +55,13 @@ if count == 1 then redis.call('EXPIRE', KEYS[1], 7200) end
 return 1`;
 
 export async function reserveAnalysis() {
+  const redis = redisCredentials();
+  if (!redis) throw new Error("Redis credentials unavailable");
   const limit = 20;
   const hour = Math.floor(Date.now() / 3_600_000);
-  const response = await fetch(process.env.UPSTASH_REDIS_REST_URL!, {
+  const response = await fetch(redis.url, {
     method: "POST",
-    headers: { Authorization: "Bearer " + process.env.UPSTASH_REDIS_REST_TOKEN, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + redis.token, "Content-Type": "application/json" },
     body: JSON.stringify(["EVAL", reserve, "1", "careermatch:analysis:v1:" + hour, String(limit)]),
     cache: "no-store",
     signal: AbortSignal.timeout(4000),
@@ -62,9 +77,9 @@ export class AnalysisQuotaError extends Error {}
 export async function analyze(input: z.infer<typeof inputSchema>) {
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
-    headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY?.trim(), "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: process.env.GROQ_MODEL,
+      model: process.env.GROQ_MODEL?.trim(),
       response_format: { type: "json_object" },
       temperature: 0.2,
       max_completion_tokens: 2400,
