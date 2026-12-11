@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { sample } from "../lib/sample";
 import type fixture from "../fixtures/report.json";
+import type { weights } from "../lib/score.mjs";
+
+type Report = Omit<typeof fixture, "scores"> & { scores: Record<keyof typeof weights, number | null> };
 
 const empty = { role: "", resume: "", job: "" };
 const field = "mt-2 w-full rounded-xl border border-slate-600 bg-slate-950 p-3";
@@ -11,7 +14,7 @@ const panel = "rounded-2xl border border-slate-700 bg-slate-900 p-6";
 
 export default function Home() {
   const [form, setForm] = useState(empty);
-  const [report, setReport] = useState<typeof fixture>();
+  const [report, setReport] = useState<Report>();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -41,7 +44,7 @@ export default function Home() {
         return;
       }
       setReport(data);
-      setMessage("Sample report ready.");
+      setMessage(data.mock ? "Sample report ready." : "Live report ready.");
     } catch {
       setError("Could not load the report. Try again.");
     } finally {
@@ -52,7 +55,7 @@ export default function Home() {
   async function copyReport() {
     if (!report) return;
     const text = [
-      "CareerMatch AI | Fictional sample",
+      report.mock ? "CareerMatch AI | Fictional sample" : "CareerMatch AI | Live analysis",
       report.target_role + " · " + report.match_score + "/100",
       report.summary,
       "Breakdown: " + Object.entries(report.scores).map(([label, score]) => label + ": " + (score ?? "N/A")).join(", "),
@@ -75,9 +78,9 @@ export default function Home() {
       <Link className="text-slate-300 underline" href="/privacy">Privacy</Link>
     </header>
     <div className="mb-8">
-      <p className="mb-3 text-sm font-semibold text-emerald-300">Fictional sample demo</p>
+      <p className="mb-3 text-sm font-semibold text-emerald-300">Resume comparison</p>
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Resume & job match</h1>
-      <p className="mt-4 max-w-xl text-slate-300">Review the skills you can evidence, identify gaps, and get five interview practice questions. Load the sample to try it.</p>
+      <p className="mt-4 max-w-xl text-slate-300">Review the skills you can evidence, identify gaps, and get five interview practice questions. Load the fictional sample to try the demo. Custom analysis, when enabled, sends the form text to Groq. Remove personal details before submitting.</p>
     </div>
     <form onSubmit={analyze} className={panel}>
       <fieldset disabled={pending} className="space-y-5">
@@ -93,7 +96,7 @@ export default function Home() {
           </label>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button className="rounded-xl bg-indigo-500 px-5 py-3 font-semibold text-slate-950" type="submit">{pending ? "Analyzing…" : "Analyze sample"}</button>
+          <button className="rounded-xl bg-indigo-500 px-5 py-3 font-semibold text-slate-950" type="submit">{pending ? "Analyzing…" : "Analyze resume"}</button>
           <button className="rounded-xl border border-slate-500 px-4 py-3" type="button" onClick={() => reset(sample)}>Load sample</button>
           <button className="px-4 py-3 text-slate-300 underline" type="button" onClick={() => reset(empty)}>Clear</button>
         </div>
@@ -108,6 +111,7 @@ export default function Home() {
         <button className="rounded-lg border border-slate-500 px-4 py-2" onClick={copyReport}>Copy report</button>
       </div>
       <p className="mt-3 text-slate-300">{report.summary}</p>
+      <p className="mt-2 text-sm text-slate-400">{report.mock ? "Fictional sample" : "Live Groq analysis"} · Compatibility estimate for interview preparation</p>
       <dl className="my-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {Object.entries(report.scores).map(([name, score]) => <div key={name} className="rounded-xl bg-slate-950 p-3">
           <dt className="capitalize text-slate-300">{name}</dt><dd className="font-bold">{score ?? "N/A"}</dd>

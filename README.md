@@ -1,9 +1,15 @@
 # CareerMatch AI
 
-Mock demo for resume-to-job compatibility. Use Load sample, then Analyze sample. Review the score, evidence, suggested improvements and five interview questions.
+Mock demo for resume-to-job compatibility. Use Load sample, then Analyze resume. Review the score, evidence, suggested improvements and five interview questions.
 
 Install with `npm install` on Node.js 22 or later. Run `npm run dev` and open http://localhost:3000.
 
 Verify with `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`. On Vercel use the Next.js framework preset and repository root. Check `/api/health` after deployment.
 
-This phase uses the supplied fictional fixtures. Groq analysis, consent-based delivery and Make / Google Sheets setup are pending.
+Make, consent-based email and Google Sheets setup are pending.
+
+## Enable live analysis
+
+Create a Groq API key and an Upstash Redis database on their free plans. In Vercel Project Settings → Environment Variables, set the variables in `.env.example` for Production with your own Groq key and Redis REST URL and token. Choose a Groq model that supports JSON Object Mode. Set `MOCK_MODE=false` and redeploy. Keep keys out of source control.
+
+Check `/api/health` for `mode: live`, which indicates configuration is present. Then edit the fictional sample and run it to verify a real report. The original, unedited sample always returns its labeled fixture. The Redis limiter caps live requests at 20 per UTC hour for the deployment and fails closed if Redis cannot be reached.

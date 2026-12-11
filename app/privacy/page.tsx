@@ -4,6 +4,6 @@ export default function Privacy() {
   return <main className="mx-auto max-w-2xl px-6 py-16">
     <Link href="/" className="text-indigo-300 underline">CareerMatch AI</Link>
     <h1 className="mt-6 text-4xl font-bold">Privacy</h1>
-    <p className="mt-5 text-slate-300">Use the fictional sample for this demo. The app sends the form to its Vercel-hosted endpoint to check it against the sample. It does not store the submitted documents or send them to an AI provider.</p>
+    <p className="mt-5 text-slate-300">The app sends form text to its Vercel-hosted endpoint. Fictional sample submissions return a predefined report. When live mode is enabled, your custom resume, job description and role are sent to Groq to generate a report. Remove names, contact information and other personal details before submitting. The app does not persist these documents. Redis stores hourly usage counts without document content. Email is currently disabled.</p>
   </main>;
 }
