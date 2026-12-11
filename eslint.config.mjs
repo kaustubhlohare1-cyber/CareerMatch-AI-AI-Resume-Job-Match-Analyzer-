@@ -1,2 +1,3 @@
 import nextVitals from "eslint-config-next/core-web-vitals";
-export default [...nextVitals, { ignores: [".next/**", "next-env.d.ts"] }];
+const config = [...nextVitals, { ignores: [".next/**", "next-env.d.ts"] }];
+export default config;
