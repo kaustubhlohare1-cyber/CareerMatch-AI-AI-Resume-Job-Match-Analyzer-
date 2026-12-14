@@ -1,6 +1,6 @@
 # CareerMatch AI
 
-Resume-to-job compatibility checker with a fictional demo. Use Load sample, then Analyze resume. Review the score, evidence, suggested improvements and five interview questions.
+Resume-to-job compatibility checker with a fictional demo. Use Load sample, then Analyze resume. Upload a text-based PDF or DOCX (up to 5 MB), or paste your resume. Extraction happens in the browser. Review the extracted text, remove personal details, add a job description, and analyze. Scanned PDFs require OCR outside the app. Download the report as a PDF or copy it. Review the score, evidence, suggested improvements and five interview questions.
 
 Install with `npm install` on Node.js 22 or later. Run `npm run dev` and open http://localhost:3000.
 
