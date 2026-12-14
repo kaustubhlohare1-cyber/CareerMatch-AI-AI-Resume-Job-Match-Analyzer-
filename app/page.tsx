@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import ReportDelivery from "./report-delivery";
+import { extractResume } from "../lib/resume-file";
+import { downloadReport } from "../lib/report-pdf";
 import { useState, type FormEvent } from "react";
 import { sample } from "../lib/sample";
 import type fixture from "../fixtures/report.json";
@@ -17,6 +19,8 @@ export default function Home() {
   const [form, setForm] = useState(empty);
   const [report, setReport] = useState<Report>();
   const [pending, setPending] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -27,8 +31,38 @@ export default function Home() {
     setMessage("");
   }
 
+  async function importResume(file: File) {
+    setExtracting(true);
+    setError("");
+    setMessage("");
+    try {
+      const resume = await extractResume(file);
+      reset({ ...form, resume });
+      setMessage("Resume extracted. Review the text and remove personal details before analyzing.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not read the file. Paste the resume text instead.");
+    } finally {
+      setExtracting(false);
+    }
+  }
+
+  async function exportReport() {
+    if (!report) return;
+    setExporting(true);
+    setError("");
+    try {
+      await downloadReport(report);
+      setMessage("PDF report downloaded.");
+    } catch {
+      setError("Could not create a PDF. You can still copy the report.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function analyze(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (extracting || pending) return;
     setPending(true);
     setError("");
     setMessage("");
@@ -84,14 +118,20 @@ export default function Home() {
       <p className="mt-4 max-w-xl text-slate-300">Review the skills you can evidence, identify gaps, and get five interview practice questions. Load the fictional sample to try the demo. Custom analysis, when enabled, sends the form text to Groq. Remove personal details before submitting.</p>
     </div>
     <form onSubmit={analyze} className={panel}>
-      <fieldset disabled={pending} className="space-y-5">
+      <fieldset disabled={pending || extracting} className="space-y-5">
         <label className="block max-w-lg font-medium">Target role
           <input className={field} value={form.role} required maxLength={100} onChange={event => reset({ ...form, role: event.target.value })} />
         </label>
         <div className="grid gap-5 md:grid-cols-2">
+          <div className="space-y-3">
+          <label className="block font-medium">Upload resume (PDF or DOCX)
+            <input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className={field + " text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-400 file:px-3 file:py-2 file:font-semibold file:text-slate-950"} onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importResume(file); }} />
+          </label>
+          <p className="text-sm text-slate-400">{extracting ? "Extracting resume text…" : "Up to 5 MB. Text-based PDFs and DOCX files. Files are read in your browser; edit the extracted text below."}</p>
           <label className="block font-medium">Resume text
             <textarea className={field} rows={6} value={form.resume} required maxLength={12000} onChange={event => reset({ ...form, resume: event.target.value })} />
           </label>
+          </div>
           <label className="block font-medium">Job description
             <textarea className={field} rows={6} value={form.job} required maxLength={12000} onChange={event => reset({ ...form, job: event.target.value })} />
           </label>
@@ -109,10 +149,11 @@ export default function Home() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><h2 id="report-title" className="text-2xl font-bold">{report.target_role} compatibility</h2>
         <p className="mt-2 text-4xl font-bold text-emerald-300">{report.match_score}<span className="text-lg text-slate-300"> / 100</span></p></div>
-        <button className="rounded-lg border border-slate-500 px-4 py-2" onClick={copyReport}>Copy report</button>
+        <div className="flex flex-wrap gap-2"><button className="rounded-lg border border-slate-500 px-4 py-2" onClick={copyReport}>Copy report</button>
+        <button className="rounded-lg bg-indigo-400 px-4 py-2 font-semibold text-slate-950 disabled:opacity-60" disabled={exporting} onClick={exportReport}>{exporting ? "Creating PDF…" : "Download PDF"}</button></div>
       </div>
       <p className="mt-3 text-slate-300">{report.summary}</p>
-      <p className="mt-2 text-sm text-slate-400">{report.mock ? "Fictional sample" : "Live Groq analysis"} · Text evidence estimate for interview preparation</p>
+      <p className="mt-2 text-sm text-slate-400">{report.mock ? "Fictional sample" : "Live Groq analysis"} · Text evidence estimate for interview preparation. Scores are repeatable for identical inputs; live AI feedback may vary.</p>
       <dl className="my-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {Object.entries(report.scores).map(([name, score]) => <div key={name} className="rounded-xl bg-slate-950 p-3">
           <dt className="capitalize text-slate-300">{name}</dt><dd className="font-bold">{score ?? "N/A"}</dd>
