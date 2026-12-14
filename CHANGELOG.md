@@ -6,7 +6,7 @@ This is the human-readable release and improvement history. Git commits remain t
 
 - Added optional public email verification, report-bound one-time codes, atomic Redis attempt/recipient quotas and rolling 31-day estimated Make budget (700 credits; 100/day).
 - Verification uses a separate authenticated Make webhook; existing demo flow remains default until explicitly enabled. No paid services added.
-- Pending: CI, production configuration of both Make scenarios, end-to-end verification and Vercel public-mode confirmation.
+- Verified: GitHub Actions Verify run #22 passed tests, lint, typecheck and build; PR #2 merged at bdb0fc2. Pending: production configuration of both Make scenarios, end-to-end verification and Vercel public-mode confirmation. Make dashboard requires fresh authentication.
 
 ## 0.2.0 — 2026-12-14
 

@@ -1,7 +1,7 @@
 # CareerMatch AI — project status and improvement tracker
 
 Last reviewed: 2026-12-14 (IST)  
-Current deployed version last verified: 0.2.0; 0.3.0 public email upgrade pending CI and configuration  
+Current deployed version last verified: 0.2.0; 0.3.0 source merged; CI passed, activation pending configuration  
 Owner: Kaustubh Lohare  
 Purpose: a candidate-facing, non-commercial portfolio project. Help people compare their CV with a target JD and prepare for applications; not an employer hiring or screening decision system.
 
@@ -39,7 +39,7 @@ Purpose: a candidate-facing, non-commercial portfolio project. Help people compa
 ## Public email upgrade (0.3.0)
 
 - Approved: verified public delivery, consent, free-tier budget, anti-abuse and PDF fallback.
-- Pending: configure separate OTP webhook, remove approved-address filter from report scenario only after server-side verification is enabled, run end-to-end tests. Do not enable paid upgrades.
+- Verified: GitHub PR #2 merged; Verify run #22 completed successfully.\n- Pending: configure separate OTP webhook, remove approved-address filter from report scenario only after server-side verification is enabled, run end-to-end tests. Do not enable paid upgrades.
 
 ## Improvement backlog — not yet approved or implemented
 
