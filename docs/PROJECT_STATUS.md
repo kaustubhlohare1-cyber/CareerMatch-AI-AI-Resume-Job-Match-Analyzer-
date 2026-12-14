@@ -1,7 +1,7 @@
 # CareerMatch AI — project status and improvement tracker
 
 Last reviewed: 2026-12-14 (IST)  
-Current application version: 0.2.0  
+Current deployed version last verified: 0.2.0; 0.3.0 public email upgrade pending CI and configuration  
 Owner: Kaustubh Lohare  
 Purpose: a candidate-facing, non-commercial portfolio project. Help people compare their CV with a target JD and prepare for applications; not an employer hiring or screening decision system.
 
@@ -30,11 +30,16 @@ Purpose: a candidate-facing, non-commercial portfolio project. Help people compa
 ## Operating constraints
 
 - Free tiers only; no paid upgrades, automatic purchases, subscriptions or commercial hosting without separate owner approval. Target infrastructure subscription cost is INR 0, subject to provider/account settings and free-tier limits. Limits can change; quota exhaustion may interrupt features. Do not promise unconditional zero cost.
-- Public visitors can analyze resumes and download their own report. Keep existing email/Sheets demo behavior unchanged as requested; email delivery is restricted to approved addresses and requires explicit consent.
+- Public visitors can analyze resumes and download their own report. Owner approved verified public email delivery on 2026-12-14. Public mode remains disabled until both Make scenarios and quotas are verified; demo allowlist remains the fallback.
 - Original files are read in the browser; custom analysis text is sent to Groq. Remove personal details before analysis. Do not store raw resumes/JDs or expose credentials. Keep the Sheet private.
 - The compatibility score estimates textual evidence; it is not proof of proficiency, ATS ranking, or likelihood of employment.
 - Live analysis: 20 requests per UTC hour across the deployment. Report email: three per approved recipient per UTC day, one send attempt per signed report, 15-minute token expiry. Fictional sample does not require live AI.
 - PDFs must contain readable text. Image-only/scanned PDFs require OCR outside the application. Maximum file size 5 MB, extracted resume text at most 12,000 characters, PDF at most 30 pages.
+
+## Public email upgrade (0.3.0)
+
+- Approved: verified public delivery, consent, free-tier budget, anti-abuse and PDF fallback.
+- Pending: configure separate OTP webhook, remove approved-address filter from report scenario only after server-side verification is enabled, run end-to-end tests. Do not enable paid upgrades.
 
 ## Improvement backlog — not yet approved or implemented
 

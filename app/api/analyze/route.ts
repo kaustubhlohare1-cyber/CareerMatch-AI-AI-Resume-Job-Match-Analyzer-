@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       improvements: result.resume_improvements,
       questions: result.interview_questions,
     }, delivery.signingKey) : undefined;
-    return Response.json({ ...result, scores, mock: false, target_role: role, match_score: score, reportToken }, {
+    return Response.json({ ...result, scores, mock: false, target_role: role, match_score: score, reportToken, publicEmail: delivery?.publicEmail ?? false }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
