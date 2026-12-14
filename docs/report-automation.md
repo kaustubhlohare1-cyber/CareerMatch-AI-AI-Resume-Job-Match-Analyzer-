@@ -39,3 +39,16 @@ The app submits a request once per signed report and caps requests to three per 
 2. Enter the approved address, check consent, and send. Verify Vercel shows confirmation only after Make returns the matching receipt.
 3. Verify the Gmail message and one Sheet row with the same request ID and status `sent`.
 4. Verify missing consent is rejected, unapproved recipients are rejected, and resubmission of the same token does not send a second email.
+
+
+## Verified public email (v0.3)
+
+Keep PUBLIC_EMAIL_MODE=false until both scenarios are configured/tested. Create a second instant authenticated webhook scenario (Free allows at most two active scenarios). If another scenario is active, do not disable it without owner approval; alternatively use a separately routed OTP workflow only after reviewing its mapping.
+
+OTP scenario: custom webhook authenticated by a unique key -> filter consent true, valid request_id, recipient and exactly six numeric digits in code -> Gmail Send an Email (To: recipient, Subject: CareerMatch AI verification code, body: Your one-time verification code is {{code}}. It expires in 10 minutes. Ignore if you did not request it.) -> Webhook response 200 JSON { "status":"sent", "request_id":"<mapped request_id>" }. Enable confidential data; do not log verification codes or addresses to Sheets. No automatic retries. Separate OTP webhook URL and key from report webhook.
+
+Report scenario: keep receipt, consent and score checks; remove only the demo-recipient filter once server-side public verification is available. Ensure recipient is mapped from webhook rather than hardcoded. Keep the webhook authenticated, Sheet private, and no automatic retries. Both scenarios must remain on Free. Add Vercel Production MAKE_OTP_WEBHOOK_URL, MAKE_OTP_WEBHOOK_SECRET and PUBLIC_EMAIL_MODE=true, redeploy, verify /api/health publicEmail true. Existing report URL/signing secrets remain unchanged. On failure set PUBLIC_EMAIL_MODE=false and restore recipient filter.
+
+App reserves estimated 4 credits per OTP request and 6 per report request atomically in Redis, including failed/uncertain calls. Maximum 700 estimated credits per rolling 31 days and 100 per UTC day across the deployment; other Make usage is not counted, so also verify account usage and keep automatic purchases disabled. Three OTP requests and three reports per recipient per UTC day, one OTP per signed report, five incorrect attempts, 10-minute OTP expiry bounded by 15-minute report expiry. No raw resume retained. PDF download unaffected by email quota.
+
+Test with fictional data and an owner-approved non-allowlisted address: OTP arrives, wrong OTP rejected, correct OTP sends exactly one report, Sheet row marked sent, duplicate rejected, budget blocked when exhausted. Verify recipient filter and quota before enabling publicly.

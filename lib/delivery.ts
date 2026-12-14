@@ -14,15 +14,25 @@ const payloadSchema = z.object({
 
 type Payload = z.infer<typeof payloadSchema>;
 
+function webhookUrl(value: string | undefined) {
+  const endpoint = URL.parse(value?.trim() ?? "");
+  if (endpoint?.protocol !== "https:" || !/^hook\.[a-z0-9-]+\.make\.com$/.test(endpoint.hostname) ||
+      endpoint.username || endpoint.password || endpoint.port || endpoint.search || endpoint.hash) return null;
+  return endpoint.href;
+}
+
 export function deliveryConfig() {
   const signingKey = process.env.REPORT_SIGNING_SECRET?.trim();
   const webhookKey = process.env.MAKE_WEBHOOK_SECRET?.trim();
-  const endpoint = URL.parse(process.env.MAKE_WEBHOOK_URL?.trim() ?? "");
+  const endpoint = webhookUrl(process.env.MAKE_WEBHOOK_URL);
+  const otpUrl = webhookUrl(process.env.MAKE_OTP_WEBHOOK_URL);
+  const otpKey = process.env.MAKE_OTP_WEBHOOK_SECRET?.trim();
+  const publicEmail = process.env.PUBLIC_EMAIL_MODE === "true";
   const allowlist = new Set((process.env.DEMO_EMAIL_ALLOWLIST ?? "").split(",").map(email => email.trim().toLowerCase()).filter(email => z.email().safeParse(email).success));
-  if (!signingKey || signingKey.length < 32 || !webhookKey || !allowlist.size ||
-    endpoint?.protocol !== "https:" || !/^hook\.[a-z0-9-]+\.make\.com$/.test(endpoint.hostname) ||
-    endpoint.username || endpoint.password || endpoint.port || endpoint.search || endpoint.hash) return null;
-  return { signingKey, webhookKey, url: endpoint.href, allowlist };
+  if (!signingKey || signingKey.length < 32 || !webhookKey || !endpoint) return null;
+  if (publicEmail && (!otpUrl || !otpKey || otpUrl === endpoint)) return null;
+  if (!publicEmail && !allowlist.size) return null;
+  return { signingKey, webhookKey, url: endpoint, allowlist, publicEmail, otpUrl, otpKey };
 }
 
 const mac = (body: string, secret: string) => createHmac("sha256", secret).update(body).digest();

@@ -1,6 +1,6 @@
 # CareerMatch AI
 
-**Current version: 0.2.0** · [Live application](https://careermatch-ai-beryl.vercel.app/) · [Version history](CHANGELOG.md) · [Project status and improvement tracker](docs/PROJECT_STATUS.md)
+**Source version: 0.3.0** · [Live application](https://careermatch-ai-beryl.vercel.app/) · [Version history](CHANGELOG.md) · [Project status and improvement tracker](docs/PROJECT_STATUS.md)
 
 Resume-to-job compatibility checker with a fictional demo. Use Load sample, then Analyze resume. Upload a text-based PDF or DOCX (up to 5 MB), or paste your resume. Extraction happens in the browser. Review the extracted text, remove personal details, add a job description, and analyze. Scanned PDFs require OCR outside the app. Download the report as a PDF or copy it. Review the score, evidence, suggested improvements and five interview questions.
 
@@ -8,7 +8,7 @@ Install with `npm install` on Node.js 22 or later. Run `npm run dev` and open ht
 
 Verify with `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`. On Vercel use the Next.js framework preset and repository root. Check `/api/health` after deployment.
 
-Optional report email and Sheets logging require a connected Make scenario. Follow [the setup guide](docs/report-automation.md).
+Optional report email and Sheets logging require a connected Make scenario. Verified public email mode requires a separate OTP scenario and explicit activation; otherwise only demo recipients are permitted. Follow [the setup guide](docs/report-automation.md).
 
 ## Enable live analysis
 

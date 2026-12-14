@@ -2,6 +2,12 @@
 
 This is the human-readable release and improvement history. Git commits remain the source of truth. Dates are in IST.
 
+## 0.3.0 — 2026-12-14 (public mode pending configuration)
+
+- Added optional public email verification, report-bound one-time codes, atomic Redis attempt/recipient quotas and rolling 31-day estimated Make budget (700 credits; 100/day).
+- Verification uses a separate authenticated Make webhook; existing demo flow remains default until explicitly enabled. No paid services added.
+- Pending: CI, production configuration of both Make scenarios, end-to-end verification and Vercel public-mode confirmation.
+
 ## 0.2.0 — 2026-12-14
 
 ### Added
