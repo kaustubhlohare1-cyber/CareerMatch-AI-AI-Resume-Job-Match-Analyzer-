@@ -21,7 +21,7 @@ export async function extractResume(file: File) {
   if (kind === "pdf") {
     if (!new TextDecoder().decode(signature.subarray(0, 1024)).includes("%PDF-")) throw new Error("This file is not a valid PDF.");
     const { getDocumentProxy, extractText } = await import("unpdf");
-    const pdf = await getDocumentProxy(new Uint8Array(bytes), { isEvalSupported: false, maxImageSize: 16777216 });
+    const pdf = await getDocumentProxy(new Uint8Array(bytes), { maxImageSize: 16777216 });
     try {
       if (pdf.numPages > 30) throw new Error("Choose a resume PDF with no more than 30 pages.");
       const result = await extractText(pdf, { mergePages: true });
