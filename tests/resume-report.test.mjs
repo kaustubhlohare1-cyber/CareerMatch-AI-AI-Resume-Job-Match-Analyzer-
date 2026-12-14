@@ -37,3 +37,10 @@ test("extracts text from a generated PDF resume", async () => {
   const file = new File([pdf.output("arraybuffer")], "resume.pdf", { type: "application/pdf" });
   assert.match(await extractResume(file), /SQL Excel Power BI/);
 });
+
+test("browser DOCX reader extracts fictional resume text", async () => {
+  const { default: mammoth } = await import("mammoth/mammoth.browser.js");
+  const bytes = Uint8Array.from(Buffer.from("UEsDBBQAAAAIAEeQjl2PmOsf5gAAAJ4BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH2Qu07EMBBFeyT+wXKLYgcKhFCSLXiUQLF8gOVMEgt7xvLMhvD3KLvLFmihvo9zdZvNkqKaoXAgbPW1qbUC9NQHHFv9vn2u7vSma7ZfGVgtKSK3ehLJ99aynyA5NpQBlxQHKskJGyqjzc5/uBHsTV3fWk8ogFLJ2qG75hEGt4uinhYBPGALRNbq4WBcWa12OcfgnQRCO2P/i1IdCaZA3Ht4CpmvlhS1PUtYlb8Bx9zrDKWEHtSbK/LiErTaflLpbU9+lwDF/F9zZicNQ/Bwyq9tuZAH5oBjiuakJBfwZ7/d391dXnwDUEsDBBQAAAAIAEeQjl2JJHCqxQAAAAMBAAARAAAAd29yZC9kb2N1bWVudC54bWxFz8FKxDAQxvG74DsMudt0PYiUtgvCLggeFPUBssnYBpKZMpPddt9esh68/Ob2/5h+v+UEFxSNTIPZNa0BJM8h0jSY76/jw7PZj/3aBfbnjFRgy4m0Wwczl7J01qqfMTtteEHacvphya5owzLZlSUswh5VI0052ce2fbLZRTI1eeJwrXepSKWMx+hLZHIJBPWcsYPPjzc4bB4TvPOKAi+vEJzOJ3YSFCJdkArLFQQ9k48puhpoeltzVbm53PybtP/vjPd3v1BLAwQUAAAACABHkI5dUAyxaKgAAAAaAQAACwAAAF9yZWxzLy5yZWxzjc+xCsIwFAXQXfAfwtttWgcRadpFhK5SPyAkr20wyQtJ1Pr3Lg5WHFwvl3O5dTs7y+4YkyEvoCpKYOgVaeNHAZf+tNlD29RntDIb8mkyIbHZWZ8ETDmHA+dJTehkKiign50dKDqZU0Fx5EGqqxyRb8tyx+OnAUuTdVpA7HQFrH8G/MemYTAKj6RuDn3+MfHVANbLOGIW8KCouX7Hxews8Kbmi4vNevUCUEsBAhQAFAAAAAgAR5COXY+Y6x/mAAAAngEAABMAAAAAAAAAAAAAAAAAAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAAUAAAACABHkI5diSRwqsUAAAADAQAAEQAAAAAAAAAAAAAAAAAXAQAAd29yZC9kb2N1bWVudC54bWxQSwECFAAUAAAACABHkI5dUAyxaKgAAAAaAQAACwAAAAAAAAAAAAAAAAALAgAAX3JlbHMvLnJlbHNQSwUGAAAAAAMAAwC5AAAA3AIAAAAA", "base64"));
+  const result = await mammoth.extractRawText({ arrayBuffer: bytes.buffer });
+  assert.match(cleanResumeText(result.value), /SQL Excel Power BI dashboards inventory reconciliation/);
+});
