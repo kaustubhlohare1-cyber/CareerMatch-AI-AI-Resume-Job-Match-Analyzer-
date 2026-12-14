@@ -25,9 +25,9 @@ export async function extractResume(file: File) {
     try {
       if (pdf.numPages > 30) throw new Error("Choose a resume PDF with no more than 30 pages.");
       const result = await extractText(pdf, { mergePages: true });
-      return cleanResumeText(typeof result.text === "string" ? result.text : result.text.join("\n"));
+      return cleanResumeText(Array.isArray(result.text) ? result.text.join("\n") : result.text);
     } finally {
-      await pdf.destroy();
+      await pdf.loadingTask.destroy();
     }
   }
   if (signature[0] !== 0x50 || signature[1] !== 0x4b) throw new Error("This file is not a valid DOCX.");
